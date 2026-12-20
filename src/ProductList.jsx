@@ -1,11 +1,13 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
+import { useSelector, useDispatch } from 'react-redux';
 import './ProductList.css'
 import CartItem from './CartItem';
 import { addItem } from './CartSlice';
 function ProductList({ onHomeClick }) {
     const [showCart, setShowCart] = useState(false);
-    const [showPlants, setShowPlants] = useState(false); // State to control the visibility of the About Us page
-    const [addedToCart, setAddedToCart] = useState({});
+
+    const dispatch = useDispatch();
+    const CartItems = useSelector(state => state.cart.items);
 
     const plantsArray = [
         {
@@ -216,11 +218,11 @@ function ProductList({ onHomeClick }) {
     ];
     const styleObj = {
         backgroundColor: '#4CAF50',
-        color: '#fff!important',
+        color: '#fff',
         padding: '15px',
         display: 'flex',
         justifyContent: 'space-between',
-        alignIems: 'center',
+        alignItems: 'center',
         fontSize: '20px',
     }
     const styleObjUl = {
@@ -244,11 +246,11 @@ function ProductList({ onHomeClick }) {
         e.preventDefault();
         setShowCart(true); // Set showCart to true when cart icon is clicked
     };
+
     const handlePlantsClick = (e) => {
-        e.preventDefault();
-        setShowPlants(true); // Set showAboutUs to true when "About Us" link is clicked
-        setShowCart(false); // Hide the cart when navigating to About Us
-    };
+    e.preventDefault();
+    setShowCart(false);
+    };  
 
     const handleContinueShopping = (e) => {
         e.preventDefault();
@@ -256,13 +258,18 @@ function ProductList({ onHomeClick }) {
     };
 
     const handleAddToCart = (product) => {
-        dispatch(addItem(product)); // Dispatch the action to add the product to the cart (Redux action)
-      
-        setAddedToCart((prevState) => ({ // Update the local state to reflect that the product has been added
-          ...prevState, // Spread the previous state to retain existing entries
-          [product.name]: true, // Set the current product's name as a key with value 'true' to mark it as added
-        }));
-      };
+    dispatch(addItem(product));
+    };
+
+    const calculateTotalQuantity = () => {
+        return CartItems.reduce(
+            (total, item) => total + item.quantity, 0
+        );
+    };
+    
+    const isAddedToCart = (product) => {
+        return CartItems.some(item => item.name === product.name);
+    };
       
     return (
         <div>
@@ -314,6 +321,9 @@ function ProductList({ onHomeClick }) {
                                         strokeWidth="2"
                                     />
                                 </svg>
+                                <span className="cart-quantity">
+                                    {calculateTotalQuantity()}
+                                </span>
                             </h1>
                         </a>
                     </div>
@@ -341,10 +351,11 @@ function ProductList({ onHomeClick }) {
           <div className="product-cost">${plant.cost}</div> {/* Display plant cost */}
           <button
             className="product-button"
-            onClick={() => handleAddToCart(plant)} // Handle adding plant to cart
-          >
-            Add to Cart
-          </button>
+            onClick={() => handleAddToCart(plant)}
+            disabled={isAddedToCart(plant)}
+            >
+            {isAddedToCart(plant) ? 'Added to Cart' : 'Add to Cart'}
+        </button>
         </div>
       ))}
     </div>
